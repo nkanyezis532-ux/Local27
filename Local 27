@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Blast Arena</title><style>body{margin:0;overflow:hidden;background:#222;font-family:Arial;touch-action:none}canvas{display:block}#ui{position:fixed;top:10px;left:0;right:0;text-align:center;color:#fff;font-weight:bold;font-size:22px;text-shadow:2px 2px #000}#score{position:fixed;top:45px;left:10px;color:#fff;font-size:14px;text-shadow:1px 1px #000}.joy{position:fixed;bottom:35px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5)}.knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.85)}#left{left:25px}#right{right:25px;background:rgba(255,60,60,.25)}</style></head><body><div id="ui">BLAST ARENA 5:00</div><div id="score"></div><canvas id="c"></canvas><div class="joy" id="left"><div class="knob"></div></div><div class="joy" id="right"><div class="knob"></div></div><script>
+let cv=document.getElementById('c'),x=cv.getContext('2d');function rs(){cv.width=innerWidth;cv.height=innerHeight}rs();onresize=rs;
+let names=['YOU','Alex','Stan','Mimi','Pip','Rex','Volt','Bruno'],cols=['#2196f3','#ff9800','#9c27b0','#e91e63','#795548','#4caf50','#00bcd4','#607d8b'],emo=['🐱','🐠','🐦','🦝','🐰','🦖','🤖','🧔'];
+let P=names.map((n,i)=>({n,c:cols[i],e:emo[i],x:100+Math.random()*(innerWidth-200),y:120+Math.random()*(innerHeight-250),hp:100,k:0,a:0,vx:0,vy:0,cool:0}));
+let B=[],move={x:0,y:0},aim={x:0,y:0,on:false},time=300,last=Date.now();
+function joy(id,out){let el=document.getElementById(id),k=el.firstChild;el.ontouchstart=el.ontouchmove=e=>{e.preventDefault();let t=e.touches[0],r=el.getBoundingClientRect(),dx=t.clientX-(r.left+60),dy=t.clientY-(r.top+60),d=Math.hypot(dx,dy)||1,m=Math.min(d,40);dx=dx/d*m;dy=dy/d*m;k.style.transform=`translate(${dx}px,${dy}px)`;out.x=dx/40;out.y=dy/40;out.on=m>12};el.ontouchend=()=>{k.style.transform='';out.x=out.y=0;out.on=false}}
+joy('left',move);joy('right',aim);
+function shoot(p){if(p.cool>0)return;p.cool=14;B.push({x:p.x+Math.cos(p.a)*28,y:p.y+Math.sin(p.a)*28,vx:Math.cos(p.a)*9,vy:Math.sin(p.a)*9,o:p,c:p.c})}
+function loop(){requestAnimationFrame(loop);let now=Date.now();if(now-last>1000){time--;last=now;if(time<0){alert('MATCH OVER! Winner: '+[...P].sort((a,b)=>b.k-a.k)[0].n);time=300;P.forEach(p=>p.k=0)}}
+x.fillStyle='#7ec850';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#f7d154';x.fillRect(20,80,cv.width-40,cv.height-110);
+P[0].vx=move.x*4.2;P[0].vy=move.y*4.2;if(aim.on){P[0].a=Math.atan2(aim.y,aim.x);shoot(P[0])}
+P.forEach((p,i)=>{if(i>0){let t=P[Math.floor(Math.random()*P.length)];if(t==p)t=P[0];p.a=Math.atan2(t.y-p.y,t.x-p.x);let d=Math.hypot(t.x-p.x,t.y-p.y);p.vx=Math.cos(p.a)*(d>180?2.2:-1);p.vy=Math.sin(p.a)*(d>180?2.2:-1);if(d<320&&Math.random()<.04)shoot(p)}
+p.x=Math.max(45,Math.min(cv.width-45,p.x+p.vx));p.y=Math.max(105,Math.min(cv.height-55,p.y+p.vy));p.cool--;
+x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle='#333';x.fillRect(15,-5,28,10);x.fillStyle=p.c;x.fillRect(35,-7,10,14);x.restore();
+x.beginPath();x.arc(p.x,p.y,24,0,7);x.fillStyle=p.c;x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();x.font='28px Arial';x.textAlign='center';x.fillText(p.e,p.x,p.y+9);
+x.fillStyle='#000';x.font='bold 12px Arial';x.fillText(p.n,p.x,p.y-32);x.fillStyle='red';x.fillRect(p.x-24,p.y-30,48,5);x.fillStyle='lime';x.fillRect(p.x-24,p.y-30,48*p.hp/100,5);});
+B=B.filter(b=>b.x>0&&b.x<cv.width&&b.y>70&&b.y<cv.height);B.forEach(b=>{b.x+=b.vx;b.y+=b.vy;x.beginPath();x.arc(b.x,b.y,6,0,7);x.fillStyle=b.c;x.fill();
+P.forEach(p=>{if(p!=b.o&&Math.hypot(p.x-b.x,p.y-b.y)<26){p.hp-=25;b.x=-99;if(p.hp<=0){b.o.k++;p.hp=100;p.x=100+Math.random()*(cv.width-200);p.y=150+Math.random()*(cv.height-300)}}})});
+document.getElementById('ui').textContent='BLAST ARENA '+Math.floor(time/60)+':'+String(time%60).padStart(2,'0');
+document.getElementById('score').innerHTML=[...P].sort((a,b)=>b.k-a.k).map(p=>p.n+': '+p.k).join('<br>');}
+loop();
+</script></body></html>
